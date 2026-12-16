@@ -23,6 +23,7 @@ import {
   makeLog,
   makeSkill,
 } from '../fixtures'
+import { showBothLayouts } from '../media'
 import { findNotification, renderApp } from '../render'
 
 const settings = (o: Partial<Awaited<ReturnType<typeof getSettingsData>>> = {}) => ({
@@ -52,6 +53,7 @@ describe('app layout', () => {
   it('marks the current tab in both navigations and moves between tabs', async () => {
     mockHome()
     vi.mocked(getSettingsData).mockResolvedValue(settings() as never)
+    showBothLayouts()
     const { user, router } = await renderApp('/')
     const tabs = screen.getByRole('navigation', { name: '主要なページ' })
     expect(within(tabs).getByRole('link', { name: 'ホーム' })).toHaveAttribute(
