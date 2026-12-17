@@ -31,3 +31,6 @@ coverage-ui
 
 # Screenshot output from Playwright MCP
 .playwright-mcp/
+
+!.env.example
+.cloudflare/

@@ -172,7 +172,8 @@ Settings → Build → Connect to GitHub:
 
 - Repository: `tktk7l9/freelance-pipeline` ／ Branch: `main`
 - Build command: `npm run build`
-- Deploy command: `npx wrangler deploy`
+- Deploy command: `npx cf deploy --prebuilt`（`npm run build` の出力 `.cloudflare/output/` をそのまま上げる）
+- Non-production branch deploy command: `npx cf previews deploy`（**ここに `cf deploy` を入れない**。PR ごとに本番へ出てしまう）
 
 接続後、空コミットを `main` に push して自動デプロイが動くことを確認する:
 
