@@ -44,14 +44,14 @@
     "dayjs": "^1.11.21",
     "drizzle-orm": "^0.45.4",
     "jose": "^6.2.12",
-    "lucide-react": "^1.59.0",
+    "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.0.0",
-    "@cloudflare/vitest-plugin": "^1.4.12",
+    "@cloudflare/vite-plugin": "^2.2.1",
+    "@cloudflare/vitest-plugin": "^1.13.1",
     "@tanstack/router-cli": "^1.167.46",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -62,17 +62,17 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "@vitest/coverage-v8": "^5.0.5",
-    "cf": "^1.1.0",
+    "cf": "^1.2.0",
     "drizzle-kit": "^0.31.10",
     "jsdom": "^31.3.0",
     "postcss": "^8.5.30",
     "postcss-preset-mantine": "^1.18.0",
     "postcss-simple-vars": "^7.0.1",
     "prettier": "^3.9.10",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
     "vitest": "^5.0.5",
-    "wrangler": "^4.156.1"
+    "wrangler": "^4.176.1"
   },
   "overrides": {
     "@esbuild-kit/core-utils": {
