@@ -83,7 +83,7 @@ npx wrangler whoami       # account id を確認
 ### 1. D1
 
 ```bash
-npx wrangler d1 create freelance-pipeline    # 出力の database_id を wrangler.jsonc に貼る
+npx wrangler d1 create freelance-pipeline    # 出力の database_id を cloudflare.config.ts と wrangler.jsonc に貼る
 npm run db:migrate:remote                    # drizzle/migrations の全件を本番 D1 に適用
 ```
 
@@ -115,9 +115,9 @@ Zero Trust → Access → Applications → `freelance-pipeline` → Edit（ま�
 - Identity providers: 既設の Google だけを選ぶ（「利用可能なすべての IdP を受け入れる」はオフ。
   One-time PIN が既定で残る罠がある）
 - Policy: Allow / Include → Emails → 利用者のアドレス（現在はオーナーのみ）
-- Overview の **Application Audience (AUD) Tag** を `wrangler.jsonc` の `ACCESS_POLICY_AUD` に、
-  `ACCESS_TEAM_DOMAIN` と合わせて反映する（どちらも非秘密＝コミットしてよい。AUD 行末に
-  `// gitleaks:allow`）
+- Overview の **Application Audience (AUD) Tag** を `cloudflare.config.ts` の `ACCESS_POLICY_AUD` に、
+  `ACCESS_TEAM_DOMAIN` と合わせて反映する（どちらも非秘密＝コミットしてよい）。デプロイに使われるのは
+  この値で、`wrangler.jsonc` にも同じ値を書いてそろえる（AUD 行末に `// gitleaks:allow`）
 
 ### 4. secret と `.dev.vars`
 
