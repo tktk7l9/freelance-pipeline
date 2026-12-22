@@ -174,6 +174,7 @@ Settings → Build → Connect to GitHub:
 - Build command: `npm run build`
 - Deploy command: `npx cf deploy --prebuilt`（`npm run build` の出力 `.cloudflare/output/` をそのまま上げる）
 - Non-production branch deploy command: `npx cf previews deploy`（**ここに `cf deploy` を入れない**。PR ごとに本番へ出てしまう）
+- プレビュー URL は無効（`cloudflare.config.ts` の `previewUrls: false`）。PR のビルドは「ビルドできるか」の確認だけに使う
 
 接続後、空コミットを `main` に push して自動デプロイが動くことを確認する:
 

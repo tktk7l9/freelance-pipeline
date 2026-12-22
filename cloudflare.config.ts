@@ -41,6 +41,10 @@ export default defineConfig(({ mode }) => ({
     compatibilityDate: '2026-08-22',
     compatibilityFlags: ['nodejs_compat'],
     entrypoint: '@tanstack/react-start/server-entry',
+    // No preview hostnames (`<version>-freelance-pipeline.<subdomain>.workers.dev`, and one per branch from
+    // `cf previews deploy`): Cloudflare Access covers the production hostname only, and a preview uses the production
+    // D1. The app still answers 403 without a valid Access JWT; this removes the second door.
+    previewUrls: false,
     observability: {
       enabled: true,
     },
