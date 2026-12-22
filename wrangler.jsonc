@@ -10,6 +10,8 @@
   "compatibility_date": "2026-08-22",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
+  // No preview hostnames. Cloudflare Access does not cover them (see cloudflare.config.ts)
+  "preview_urls": false,
   "observability": { "enabled": true },
   "upload_source_maps": true,
 
