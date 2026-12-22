@@ -36,7 +36,7 @@ import {
 import { idInput } from './zod'
 
 export type CaseListItem = Case & {
-  /** The rate the case is judged by: latest contract, else legacy actual rate, else the case sheet */
+  /** The rate the case is judged by: contract in force, else legacy actual rate, else the case sheet */
   rate: EffectiveRate
   /** Derived from `rate` (tax excluded monthly, hourly, base hours) */
   monthlyExcl: number
@@ -49,8 +49,8 @@ function todayJst(): string {
   return formatJst(new Date().toISOString(), { withTime: false })
 }
 
-export function decorate(c: Case, contracts: readonly ContractLike[] = []): CaseListItem {
-  const rate = effectiveRate(c, contracts)
+export function decorate(c: Case, contracts: readonly ContractLike[], today: string): CaseListItem {
+  const rate = effectiveRate(c, contracts, today)
   return {
     ...c,
     rate,
@@ -62,9 +62,9 @@ export function decorate(c: Case, contracts: readonly ContractLike[] = []): Case
 }
 
 /** Decorates every case with its own contracts (one query for all contracts, grouped in memory) */
-export function decorateAll(rows: Case[], contracts: ContractRow[]): CaseListItem[] {
+export function decorateAll(rows: Case[], contracts: ContractRow[], today: string): CaseListItem[] {
   const byCase = groupByCase(contracts)
-  return rows.map((c) => decorate(c, byCase.get(c.id) ?? []))
+  return rows.map((c) => decorate(c, byCase.get(c.id) ?? [], today))
 }
 
 export const listCasesFn = createServerFn().handler(async () => {
@@ -74,7 +74,8 @@ export const listCasesFn = createServerFn().handler(async () => {
     listContracts(db),
     listCompanySites(db),
   ])
-  return { cases: decorateAll(rows, contracts), sites, today: todayJst() }
+  const today = todayJst()
+  return { cases: decorateAll(rows, contracts, today), sites, today }
 })
 
 export const getCaseDetail = createServerFn()
@@ -88,12 +89,13 @@ export const getCaseDetail = createServerFn()
       listContractsByCase(db, data.id),
       listCompanySites(db),
     ])
+    const today = todayJst()
     return {
-      item: decorate(c, contracts),
+      item: decorate(c, contracts, today),
       contracts,
       log,
       companyUrl: sites[c.company] ?? null,
-      today: todayJst(),
+      today,
     }
   })
 

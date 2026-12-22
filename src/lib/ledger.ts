@@ -164,7 +164,8 @@ function dayOf(date: string): number | null {
 
 /**
  * Total monthly amount of the cases active in that month. The start and end months are prorated (e.g. a DMM start on 10/16 makes October 16/31).
- * Outside the period (before start, after end) is 0.
+ * Outside the period (before start, after end) is 0. A case that starts and ends in the same month is
+ * prorated once, by the days between the two.
  */
 export function joinedMonthlyFor(cases: readonly JoinedCase[], yearMonth: string): number {
   let total = 0
@@ -173,17 +174,10 @@ export function joinedMonthlyFor(cases: readonly JoinedCase[], yearMonth: string
     const endYm = c.endDate ? c.endDate.slice(0, 7) : null
     if (yearMonth < startYm) continue
     if (endYm && yearMonth > endYm) continue
-    let factor = 1
     const days = daysIn(yearMonth)
-    if (yearMonth === startYm) {
-      const d = dayOf(c.startDate)
-      if (d) factor *= (days - d + 1) / days
-    }
-    if (endYm && yearMonth === endYm) {
-      const d = dayOf(c.endDate as string)
-      if (d) factor *= d / days
-    }
-    total += Math.round(c.monthly * factor)
+    const from = yearMonth === startYm ? (dayOf(c.startDate) ?? 1) : 1
+    const to = c.endDate && yearMonth === endYm ? (dayOf(c.endDate) ?? days) : days
+    total += Math.round((c.monthly * (to - from + 1)) / days)
   }
   return total
 }

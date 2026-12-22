@@ -84,7 +84,7 @@ index: `cases_status_idx(status)`・`cases_due_idx(next_action_due)`・`cases_so
 
 index: `contracts_case_idx(case_id, start_date)`
 
-派生（`src/lib/contract.ts` 純粋関数）: **有効単価** = 最新の契約 → 無ければ旧 `actualMonthlyIncl` → 無ければ案件票の上限。
+派生（`src/lib/contract.ts` 純粋関数）: **有効単価** = いま有効な契約（開始日を迎えた中で最新。先に登録した更新契約は開始日まで使わない。どれも始まっていなければ最初に始まる契約）→ 無ければ旧 `actualMonthlyIncl` → 無ければ案件票の上限。
 一覧・ホームの現在の案件・収入の予測・市場比較の「自分の単価」はすべてこれを読む（案件票の上限が締結額の代わりに立つことを防ぐ）。
 収入の予測は参画中の案件の契約 1 行ごとに（金額・期間つきで）積む。migration 0006 が旧 `actualMonthlyIncl` を参画・終了案件の契約行へ写す。
 

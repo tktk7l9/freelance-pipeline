@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   contractHours,
   contractPeriod,
+  currentContract,
   dayAfter,
   effectiveRate,
   forecastCases,
@@ -39,6 +40,8 @@ const renewal: ContractLike = {
   settlementMaxH: null,
 }
 
+const today = '2031-01-15'
+
 describe('ordering', () => {
   it('sorts by start date, newest first, without touching the input', () => {
     const input = [first, renewal]
@@ -52,6 +55,22 @@ describe('ordering', () => {
   })
 })
 
+describe('currentContract', () => {
+  it('keeps the running contract until a renewal signed ahead of time starts', () => {
+    expect(currentContract([renewal, first], '2030-12-31')).toBe(first)
+    expect(currentContract([renewal, first], '2031-01-01')).toBe(renewal)
+  })
+  it('a month-only start counts from the 1st', () => {
+    const monthOnly = { ...renewal, startDate: '2031-01' }
+    expect(currentContract([first, monthOnly], '2030-12-31')).toBe(first)
+    expect(currentContract([first, monthOnly], '2031-01-01')).toBe(monthOnly)
+  })
+  it('before any has started, the first one to start; none without contracts', () => {
+    expect(currentContract([renewal, first], '2030-10-01')).toBe(first)
+    expect(currentContract([], '2030-10-01')).toBeNull()
+  })
+})
+
 describe('contractHours', () => {
   it('uses the contract range, else the route default', () => {
     expect(contractHours(first, 'levtech')).toBe(160)
@@ -60,20 +79,21 @@ describe('contractHours', () => {
 })
 
 describe('effectiveRate', () => {
-  it('prefers the latest contract, then the legacy actual rate, then the case sheet', () => {
-    expect(effectiveRate(sheet, [first, renewal])).toEqual({
+  it('prefers the contract in force, then the legacy actual rate, then the case sheet', () => {
+    expect(effectiveRate(sheet, [first, renewal], '2030-12-31').monthlyIncl).toBe(880_000)
+    expect(effectiveRate(sheet, [first, renewal], today)).toEqual({
       monthlyIncl: 935_000,
       monthlyMinIncl: null,
       hours: 168,
       source: 'contract',
     })
-    expect(effectiveRate({ ...sheet, actualMonthlyIncl: 990_000 }, [])).toEqual({
+    expect(effectiveRate({ ...sheet, actualMonthlyIncl: 990_000 }, [], today)).toEqual({
       monthlyIncl: 990_000,
       monthlyMinIncl: null,
       hours: 160,
       source: 'actual',
     })
-    expect(effectiveRate({ ...sheet, monthlyMinIncl: 990_000 }, [])).toEqual({
+    expect(effectiveRate({ ...sheet, monthlyMinIncl: 990_000 }, [], today)).toEqual({
       monthlyIncl: 1_100_000,
       monthlyMinIncl: 990_000,
       hours: 160,
@@ -85,14 +105,14 @@ describe('effectiveRate', () => {
 describe('formatEffectiveRateLines', () => {
   it('keeps the case-sheet look, and names a contract or actual rate as its source', () => {
     expect(
-      formatEffectiveRateLines(effectiveRate({ ...sheet, monthlyMinIncl: 990_000 }, [])),
+      formatEffectiveRateLines(effectiveRate({ ...sheet, monthlyMinIncl: 990_000 }, [], today)),
     ).toEqual({ main: '99万〜110万', sub: '(税抜 90万〜100万)' })
-    expect(formatEffectiveRateLines(effectiveRate(sheet, [first]))).toEqual({
+    expect(formatEffectiveRateLines(effectiveRate(sheet, [first], today))).toEqual({
       main: '88万',
       sub: '(税抜 80万・契約)',
     })
     expect(
-      formatEffectiveRateLines(effectiveRate({ ...sheet, actualMonthlyIncl: 990_000 }, [])),
+      formatEffectiveRateLines(effectiveRate({ ...sheet, actualMonthlyIncl: 990_000 }, [], today)),
     ).toEqual({ main: '99万', sub: '(税抜 90万・実単価)' })
   })
 })

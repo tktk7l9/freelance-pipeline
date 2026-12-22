@@ -57,7 +57,7 @@ export function makeCase(overrides: Partial<CaseListItem> = {}): CaseListItem {
   }
   const merged = { ...base, ...overrides }
   // The rate fields are derived the way the server does it (case sheet unless a rate is given)
-  const rate = overrides.rate ?? effectiveRate(merged, [])
+  const rate = overrides.rate ?? effectiveRate(merged, [], '2030-11-01')
   return {
     ...merged,
     rate,

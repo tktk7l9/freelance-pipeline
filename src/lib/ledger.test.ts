@@ -121,6 +121,14 @@ describe('joinedMonthlyFor', () => {
       ),
     ).toBe(100_000)
   })
+  it('a period inside one month counts its days once (10th to 19th = 10 days)', () => {
+    expect(
+      joinedMonthlyFor(
+        [{ monthly: 310_000, startDate: '2030-10-10', endDate: '2030-10-19' }],
+        '2030-10',
+      ),
+    ).toBe(100_000)
+  })
 })
 
 describe('forecastMonths / forecastYear', () => {
