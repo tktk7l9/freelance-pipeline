@@ -6,8 +6,9 @@ import { DueList } from '../../../src/components/home/DueList'
 import { Improvements } from '../../../src/components/home/Improvements'
 import { PipelineStats } from '../../../src/components/home/PipelineStats'
 import { RecentLog } from '../../../src/components/home/RecentLog'
+import { UpcomingEvents } from '../../../src/components/home/UpcomingEvents'
 import { saveNextAction } from '../../../src/server/cases'
-import { TODAY, makeCase, makeLog } from '../fixtures'
+import { TODAY, makeCurrentCase, makeLog, makeUpcoming } from '../fixtures'
 import { findNotification, renderWithRouter } from '../render'
 
 const save = vi.mocked(saveNextAction)
@@ -104,8 +105,7 @@ describe('CurrentCase', () => {
   })
 
   it('stays folded to one line and opens the details on demand', async () => {
-    const item = makeCase({
-      status: 'joined',
+    const item = makeCurrentCase({
       startDate: '2030-10-01',
       endDate: '2030-12-31',
       nextAction: '更新の意思を伝える',
@@ -145,7 +145,7 @@ describe('CurrentCase', () => {
   })
 
   it('leaves out empty fields and the next-step line when nothing is set', async () => {
-    const item = makeCase({ status: 'joined', settlementMinH: null, settlementMaxH: null })
+    const item = makeCurrentCase({ settlementMinH: null, settlementMaxH: null })
     const { user } = await renderWithRouter(<CurrentCase items={[item]} sites={{}} today={TODAY} />)
     await user.click(screen.getByRole('button', { name: '詳しく' }))
     expect(screen.queryByText('精算幅')).not.toBeInTheDocument()
@@ -158,7 +158,7 @@ describe('CurrentCase', () => {
   it('shows the next step without a due date', async () => {
     await renderWithRouter(
       <CurrentCase
-        items={[makeCase({ status: 'joined', nextAction: '週報を出す' })]}
+        items={[makeCurrentCase({ nextAction: '週報を出す' })]}
         sites={{}}
         today={TODAY}
       />,
@@ -169,12 +169,103 @@ describe('CurrentCase', () => {
   it('shows a due date that is further out without a label', async () => {
     await renderWithRouter(
       <CurrentCase
-        items={[makeCase({ status: 'joined', nextActionDue: '2030-12-25' })]}
+        items={[makeCurrentCase({ nextActionDue: '2030-12-25' })]}
         sites={{}}
         today={TODAY}
       />,
     )
     expect(screen.getByText('2030/12/25')).toBeInTheDocument()
+  })
+
+  it('shows the period of the contracts, not the one the case sheet offered', async () => {
+    const item = makeCurrentCase({
+      startDate: '2030-10-01',
+      endDate: '2030-12-31',
+      period: { startDate: '2030-10-16', endDate: '2031-03-31' },
+    })
+    await renderWithRouter(<CurrentCase items={[item]} sites={{}} today={TODAY} />)
+    expect(screen.getByText(/2030\/10\/16 〜 2031\/03\/31/)).toBeInTheDocument()
+    expect(screen.queryByText(/2030\/12\/31/)).not.toBeInTheDocument()
+    // The end is still months away, so there is nothing to act on yet
+    expect(screen.queryByText(/更新後の契約/)).not.toBeInTheDocument()
+  })
+
+  it('says that no renewal is registered as the end comes near, and that it is over after it', async () => {
+    const period = { startDate: '2030-09-01', endDate: '2030-11-30' }
+    await renderWithRouter(
+      <CurrentCase
+        items={[
+          makeCurrentCase({ title: 'まもなく終わる案件', period }),
+          makeCurrentCase({
+            title: '終わった案件',
+            period: { ...period, endDate: '2030-10-31' },
+          }),
+        ]}
+        sites={{}}
+        today={TODAY}
+      />,
+    )
+    expect(
+      screen.getByText(
+        '契約は 2030/11/30 まで（あと20日）。更新後の契約はまだ登録されていません。',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/契約は 2030\/10\/31 で終わっています/)).toBeInTheDocument()
+  })
+})
+
+describe('UpcomingEvents', () => {
+  it('renders nothing without events', async () => {
+    const { container } = await renderWithRouter(<UpcomingEvents items={[]} today={TODAY} />)
+    expect(container.querySelector('h2')).toBeNull()
+  })
+
+  it('names today and tomorrow, and shows the time and the kind', async () => {
+    await renderWithRouter(
+      <UpcomingEvents
+        items={[
+          makeUpcoming({
+            title: '一次面談',
+            kind: 'interview',
+            startsAt: '2030-11-10T15:00:00+09:00',
+            endsAt: '2030-11-10T16:00:00+09:00',
+          }),
+          makeUpcoming({
+            title: '契約書の期限',
+            startsAt: '2030-11-11',
+            endsAt: null,
+            allDay: true,
+          }),
+          makeUpcoming(),
+        ]}
+        today={TODAY}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'これからの予定' })).toBeInTheDocument()
+    expect(screen.getByText('今日 2030/11/10（日） 15:00–16:00')).toBeInTheDocument()
+    expect(screen.getByText('明日 2030/11/11（月） 終日')).toBeInTheDocument()
+    expect(screen.getByText('2030/11/12（火） 10:00–11:00')).toBeInTheDocument()
+    expect(screen.getByText('面談')).toBeInTheDocument()
+  })
+
+  it('opens that day on the calendar', async () => {
+    const { user, router } = await renderWithRouter(
+      <UpcomingEvents items={[makeUpcoming()]} today={TODAY} />,
+    )
+    await user.click(screen.getByRole('link', { name: 'テスト商談' }))
+    expect(router.state.location.pathname).toBe('/calendar')
+    expect(router.state.location.search).toEqual({ m: '2030-11', d: '2030-11-12', v: 'day' })
+  })
+
+  it('opens the linked case', async () => {
+    const { user, router } = await renderWithRouter(
+      <UpcomingEvents
+        items={[makeUpcoming({ linkedCase: { id: 'a', company: '甲社', title: 'テスト案件' } })]}
+        today={TODAY}
+      />,
+    )
+    await user.click(screen.getByRole('link', { name: '甲社・テスト案件' }))
+    expect(router.state.location.pathname).toBe('/cases/a')
   })
 })
 

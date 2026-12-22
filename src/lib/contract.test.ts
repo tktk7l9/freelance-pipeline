@@ -5,13 +5,16 @@ import {
   contractPeriod,
   currentContract,
   dayAfter,
+  daysToRenewal,
   effectiveRate,
+  engagementPeriod,
   forecastCases,
   formatEffectiveRateLines,
   groupByCase,
   latestContract,
   nextContractDefaults,
   ratePoints,
+  renewalNotice,
   sortContractsNewestFirst,
   type ContractLike,
 } from './contract'
@@ -221,5 +224,56 @@ describe('nextContractDefaults', () => {
       nextContractDefaults({ ...c, monthlyMinIncl: 990_000, actualMonthlyIncl: 880_000 }, [])
         .monthlyIncl,
     ).toBe(880_000)
+  })
+})
+
+describe('engagementPeriod', () => {
+  const row = { startDate: '2030-10-01', endDate: '2030-12-31' }
+
+  it('runs from the first contract to the end of the newest, whatever the case sheet offered', () => {
+    expect(engagementPeriod(row, [first, renewal])).toEqual({
+      startDate: '2030-10-16',
+      endDate: null,
+    })
+    expect(engagementPeriod(row, [first])).toEqual({
+      startDate: '2030-10-16',
+      endDate: '2030-12-31',
+    })
+  })
+
+  it('falls back to the case row without contracts', () => {
+    expect(engagementPeriod(row, [])).toEqual(row)
+  })
+})
+
+describe('daysToRenewal', () => {
+  it('counts down from 45 days before the end and goes on after it', () => {
+    expect(daysToRenewal('2030-12-31', '2030-11-15')).toBeNull()
+    expect(daysToRenewal('2030-12-31', '2030-11-16')).toBe(45)
+    expect(daysToRenewal('2030-12-31', '2030-12-31')).toBe(0)
+    expect(daysToRenewal('2030-12-31', '2031-01-02')).toBe(-2)
+  })
+
+  it('a month-only end is the last day of that month', () => {
+    expect(daysToRenewal('2031-02', '2031-02-20')).toBe(8)
+  })
+
+  it('says nothing about an open-ended engagement', () => {
+    expect(daysToRenewal(null, '2030-12-31')).toBeNull()
+  })
+})
+
+describe('renewalNotice', () => {
+  it('names the end, the days left and what is missing', () => {
+    expect(renewalNotice('2030-12-31', 20)).toBe(
+      '契約は 2030/12/31 まで（あと20日）。更新後の契約はまだ登録されていません。',
+    )
+    expect(renewalNotice('2030-12-31', 0)).toContain('（今日）')
+  })
+
+  it('after the end, says what to do in either case', () => {
+    expect(renewalNotice('2030-12-31', -1)).toBe(
+      '契約は 2030/12/31 で終わっています。更新したなら契約を追加し、終わったなら状態を変えてください。',
+    )
   })
 })

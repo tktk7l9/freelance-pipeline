@@ -10,7 +10,9 @@ import { TODAY } from '../fixtures'
 describe('root document', () => {
   it('server-renders a Japanese, dark-only, non-indexed page shell with the app inside', async () => {
     vi.mocked(homeData).mockResolvedValue({
+      hasCases: false,
       current: [],
+      upcoming: [],
       sites: {},
       improvements: [],
       due: [],

@@ -1,3 +1,4 @@
+import { daysBetween } from './deadlines'
 import type { Route } from './enums'
 import { formatDateSlash } from './format'
 import type { JoinedCase } from './ledger'
@@ -121,6 +122,53 @@ export function formatEffectiveRateLines(r: EffectiveRate): { main: string; sub:
 export function contractPeriod(c: { startDate: string; endDate: string | null }): string {
   const start = formatDateSlash(c.startDate)
   return c.endDate ? `${start} 〜 ${formatDateSlash(c.endDate)}` : `${start} 〜`
+}
+
+/**
+ * The whole period of an engagement: from the first contract's start to the newest contract's end.
+ * The case row keeps the period the case sheet offered, so it goes stale at the first renewal; it is
+ * used only while no contract is registered.
+ */
+export function engagementPeriod(
+  c: { startDate: string; endDate: string | null },
+  contracts: readonly { startDate: string; endDate: string | null }[],
+): { startDate: string; endDate: string | null } {
+  const sorted = sortContractsNewestFirst(contracts)
+  const newest = sorted[0]
+  const oldest = sorted.at(-1)
+  if (!newest || !oldest) return { startDate: c.startDate, endDate: c.endDate }
+  return { startDate: oldest.startDate, endDate: newest.endDate }
+}
+
+/** How long before the end the home card starts to mention that no renewal is registered */
+export const RENEWAL_NOTICE_DAYS = 45
+
+/** The last day of an end date, which may be month only ('YYYY-MM' → the last day of that month) */
+function endDay(endDate: string): string {
+  if (endDate.length > 7) return endDate
+  const [year, month] = endDate.split('-').map(Number)
+  return `${endDate}-${String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, '0')}`
+}
+
+/**
+ * Days left until a running engagement ends (0 = ends today, negative = already over), or null when
+ * there is nothing to say yet: it is open-ended, or the end is more than RENEWAL_NOTICE_DAYS away.
+ * A renewal signed ahead of time moves the end of the period, so the notice goes away by itself.
+ */
+export function daysToRenewal(endDate: string | null, today: string): number | null {
+  if (endDate === null) return null
+  const left = daysBetween(today, endDay(endDate))
+  return left <= RENEWAL_NOTICE_DAYS ? left : null
+}
+
+/** One line for the home card. Says what to do, because the date alone does not */
+export function renewalNotice(endDate: string, daysLeft: number): string {
+  const end = formatDateSlash(endDate)
+  if (daysLeft < 0) {
+    return `契約は ${end} で終わっています。更新したなら契約を追加し、終わったなら状態を変えてください。`
+  }
+  const left = daysLeft === 0 ? '今日' : `あと${daysLeft}日`
+  return `契約は ${end} まで（${left}）。更新後の契約はまだ登録されていません。`
 }
 
 /**
