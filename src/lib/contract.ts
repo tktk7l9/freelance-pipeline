@@ -36,9 +36,22 @@ export function sortContractsNewestFirst<T extends { startDate: string }>(
   return [...items].sort((a, b) => b.startDate.localeCompare(a.startDate))
 }
 
-/** The contract with the newest start date (the one in force, or the last one of an ended case) */
+/** The contract with the newest start date, whether or not it has started (a renewal continues from it) */
 export function latestContract<T extends { startDate: string }>(items: readonly T[]): T | null {
   return sortContractsNewestFirst(items)[0] ?? null
+}
+
+/**
+ * The contract that decides today's rate: the newest one that has started (the last one of an ended
+ * case). A renewal signed ahead of time waits until its start date. When none has started yet, the
+ * first one to start. A 'YYYY-MM' start counts from the 1st, which plain string order already gives.
+ */
+export function currentContract<T extends { startDate: string }>(
+  items: readonly T[],
+  today: string,
+): T | null {
+  const sorted = sortContractsNewestFirst(items)
+  return sorted.find((c) => c.startDate <= today) ?? sorted.at(-1) ?? null
 }
 
 /** Base hours of a contract: its own settlement range, else the route's default (same rule as the case sheet) */
@@ -67,17 +80,21 @@ export type EffectiveRate = {
 }
 
 /**
- * The rate a case is judged by: the latest contract when there is one, else the legacy actual rate,
+ * The rate a case is judged by: the contract in force when there is one, else the legacy actual rate,
  * else what the case sheet offered. Lists, the home card and the forecast all read this, so the
- * case-sheet cap never stands in for a signed, lower rate.
+ * case-sheet cap never stands in for a signed, lower rate. `today` is the JST date (lib has no clock).
  */
-export function effectiveRate(c: RateCase, contracts: readonly ContractLike[]): EffectiveRate {
-  const latest = latestContract(contracts)
-  if (latest) {
+export function effectiveRate(
+  c: RateCase,
+  contracts: readonly ContractLike[],
+  today: string,
+): EffectiveRate {
+  const current = currentContract(contracts, today)
+  if (current) {
     return {
-      monthlyIncl: latest.monthlyIncl,
+      monthlyIncl: current.monthlyIncl,
       monthlyMinIncl: null,
-      hours: contractHours(latest, c.route),
+      hours: contractHours(current, c.route),
       source: 'contract',
     }
   }

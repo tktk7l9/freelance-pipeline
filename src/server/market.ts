@@ -37,18 +37,21 @@ export const marketData = createServerFn().handler(async () => {
     }
   }
   const byCase = groupByCase(contracts)
-  // Current rate = the rate of the active case with the newest start date (its latest contract, else the case row)
+  // Current rate = the rate of the active case with the newest start date (its contract in force, else the case row)
   const joined = cases
     .filter((c) => c.status === 'joined')
     .sort((a, b) => b.startDate.localeCompare(a.startDate))
   const current = joined[0]
-  const myRate = current ? effectiveRate(current, byCase.get(current.id) ?? []).monthlyIncl : null
+  const today = formatJst(new Date().toISOString(), { withTime: false })
+  const myRate = current
+    ? effectiveRate(current, byCase.get(current.id) ?? [], today).monthlyIncl
+    : null
   return {
     skills,
     birthDate: business.birthDate,
     myRate,
     // Rate change points = every contract of joined / ended cases ordered by start month
     ratePoints: ratePoints(cases, byCase),
-    today: formatJst(new Date().toISOString(), { withTime: false }),
+    today,
   }
 })

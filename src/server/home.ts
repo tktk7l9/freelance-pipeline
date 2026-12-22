@@ -23,6 +23,7 @@ export const homeData = createServerFn().handler(async () => {
     listCompanySites(db),
     readImprovements(db),
   ])
+  const today = formatJst(new Date().toISOString(), { withTime: false })
   const active = rows.filter((c) => statusGroup(c.status) === 'active')
   // Joined = the current case. If several, newest start date first. Carries the contract rate, not the case-sheet cap
   const current = decorateAll(
@@ -30,6 +31,7 @@ export const homeData = createServerFn().handler(async () => {
       .filter((c) => c.status === 'joined')
       .sort((a, b) => b.startDate.localeCompare(a.startDate)),
     contracts,
+    today,
   )
   return {
     current,
@@ -46,6 +48,6 @@ export const homeData = createServerFn().handler(async () => {
     medianIncl: median(active.map((c) => c.monthlyMaxIncl)),
     byRoute: statsByRoute(active),
     recent,
-    today: formatJst(new Date().toISOString(), { withTime: false }),
+    today,
   }
 })
