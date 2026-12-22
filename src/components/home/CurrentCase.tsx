@@ -6,13 +6,23 @@ import { useState } from 'react'
 import { DUE_COLOR, dueLabel, dueState } from '../../lib/deadlines'
 import { ROUTE_LABEL } from '../../lib/enums'
 import { formatDateSlash, remoteSummary } from '../../lib/format'
-import { formatEffectiveRateLines } from '../../lib/contract'
+import {
+  contractPeriod,
+  daysToRenewal,
+  formatEffectiveRateLines,
+  renewalNotice,
+} from '../../lib/contract'
 import { formatHourlyLines, formatRateLines } from '../../lib/rate'
 import type { CaseListItem } from '../../server/cases'
 import type { CompanySites } from '../../server/repository'
 import { RateLines } from '../cases/RateLines'
 import { CompanyName } from '../CompanyName'
 import { PlaceLink } from '../PlaceLink'
+
+/** `period` spans all of the case's contracts, so it moves with each renewal */
+export type CurrentCaseItem = CaseListItem & {
+  period: { startDate: string; endDate: string | null }
+}
 
 /**
  * The active case (status = joined), folded to one line: title, period, and the next step.
@@ -24,7 +34,7 @@ export function CurrentCase({
   sites,
   today,
 }: {
-  items: CaseListItem[]
+  items: CurrentCaseItem[]
   sites: CompanySites
   today: string
 }) {
@@ -44,12 +54,13 @@ function CurrentCaseCard({
   sites,
   today,
 }: {
-  item: CaseListItem
+  item: CurrentCaseItem
   sites: CompanySites
   today: string
 }) {
   const [open, setOpen] = useState(false)
-  const period = `${formatDateSlash(c.startDate)} 〜${c.endDate ? ` ${formatDateSlash(c.endDate)}` : ''}`
+  const { endDate } = c.period
+  const daysLeft = daysToRenewal(endDate, today)
   const settlement =
     c.settlementMinH !== null && c.settlementMaxH !== null
       ? `${c.settlementMinH}〜${c.settlementMaxH}h`
@@ -64,7 +75,7 @@ function CurrentCaseCard({
               {c.title}
             </Link>
             <Text size="sm" c="dimmed">
-              <CompanyName name={c.company} url={sites[c.company]} />・{period}
+              <CompanyName name={c.company} url={sites[c.company]} />・{contractPeriod(c.period)}
             </Text>
           </Stack>
           <Button
@@ -85,6 +96,11 @@ function CurrentCaseCard({
             {open ? '閉じる' : '詳しく'}
           </Button>
         </Group>
+        {endDate !== null && daysLeft !== null ? (
+          <Text size="sm" fw={600} c={daysLeft < 0 ? 'red' : 'orange'}>
+            {renewalNotice(endDate, daysLeft)}
+          </Text>
+        ) : null}
         {c.nextAction || c.nextActionDue ? (
           <Group gap="xs" wrap="nowrap">
             {c.nextActionDue ? (

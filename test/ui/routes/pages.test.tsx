@@ -20,8 +20,10 @@ import {
   makeBusiness,
   makeCase,
   makeContract,
+  makeCurrentCase,
   makeLog,
   makeSkill,
+  makeUpcoming,
 } from '../fixtures'
 import { showBothLayouts } from '../media'
 import { findNotification, renderApp } from '../render'
@@ -36,7 +38,9 @@ const settings = (o: Partial<Awaited<ReturnType<typeof getSettingsData>>> = {}) 
 
 function mockHome(o: Partial<Awaited<ReturnType<typeof homeData>>> = {}) {
   vi.mocked(homeData).mockResolvedValue({
+    hasCases: false,
     current: [],
+    upcoming: [],
     sites: {},
     improvements: [],
     due: [],
@@ -94,10 +98,12 @@ describe('home', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'ホーム' })).toBeInTheDocument()
   })
 
-  it('puts the due list first, then the current case, improvements, stats and recent log', async () => {
-    const joined = makeCase({ status: 'joined', title: '参画中の案件' })
+  it('puts the due list first, then the coming events, the current case, improvements, stats and recent log', async () => {
+    const joined = makeCurrentCase({ title: '参画中の案件' })
     mockHome({
+      hasCases: true,
       current: [joined],
+      upcoming: [makeUpcoming()],
       improvements: ['基礎用語を言えるようにする'],
       due: [
         {
@@ -117,8 +123,23 @@ describe('home', () => {
     })
     await renderApp('/')
     const headings = (await screen.findAllByRole('heading', { level: 2 })).map((h) => h.textContent)
-    expect(headings).toEqual(['期日順', '現在の案件', '改善したいこと', '最近の動き'])
+    expect(headings).toEqual([
+      '期日順',
+      'これからの予定',
+      '現在の案件',
+      '改善したいこと',
+      '最近の動き',
+    ])
     expect(screen.getByText('最近のメモ')).toBeInTheDocument()
+  })
+})
+
+describe('home without any history yet', () => {
+  it('does not claim there are no cases when only the log is empty', async () => {
+    mockHome({ hasCases: true, activeCount: 1 })
+    await renderApp('/')
+    expect(await screen.findByText('進行中')).toBeInTheDocument()
+    expect(screen.queryByText('まだ案件がありません')).not.toBeInTheDocument()
   })
 })
 

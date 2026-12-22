@@ -9,6 +9,8 @@ import { effectiveRate } from '../../src/lib/contract'
 import type { MarketData } from '../../src/lib/market'
 import { hourlyExcl, toExcl } from '../../src/lib/rate'
 import { statusGroup } from '../../src/lib/status'
+import type { CurrentCaseItem } from '../../src/components/home/CurrentCase'
+import type { UpcomingEvent } from '../../src/components/home/UpcomingEvents'
 import type { CaseListItem } from '../../src/server/cases'
 import type { MarketSkill } from '../../src/server/market'
 
@@ -65,6 +67,28 @@ export function makeCase(overrides: Partial<CaseListItem> = {}): CaseListItem {
     hourly: hourlyExcl(rate.monthlyIncl, rate.hours),
     hours: rate.hours,
     group: overrides.group ?? statusGroup(merged.status),
+  }
+}
+
+/** A joined case as home gets it. Without `period` it runs as the case row says (no contracts yet) */
+export function makeCurrentCase(
+  overrides: Partial<CaseListItem> & { period?: CurrentCaseItem['period'] } = {},
+): CurrentCaseItem {
+  const { period, ...rest } = overrides
+  const item = makeCase({ status: 'joined', ...rest })
+  return { ...item, period: period ?? { startDate: item.startDate, endDate: item.endDate } }
+}
+
+export function makeUpcoming(overrides: Partial<UpcomingEvent> = {}): UpcomingEvent {
+  return {
+    id: uuid(),
+    title: 'テスト商談',
+    kind: 'meeting',
+    startsAt: '2030-11-12T10:00:00+09:00',
+    endsAt: '2030-11-12T11:00:00+09:00',
+    allDay: false,
+    linkedCase: null,
+    ...overrides,
   }
 }
 

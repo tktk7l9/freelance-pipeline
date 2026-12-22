@@ -11,7 +11,7 @@ export const DUE_COLOR: Record<DueState, string> = {
 }
 
 /** Difference in days between two 'YYYY-MM-DD' values. String comparison would do, but "soon" needs a day count */
-function daysBetween(from: string, to: string): number {
+export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
 }
 
