@@ -267,6 +267,19 @@ body {
 }
 
 /*
+ * "他 n 件" under a day with more events than the month view shows. Mantine gives the button a fixed 22px height
+ * at the body font size, so in a phone-width column (about 43px) the label wrapped and its second line covered the
+ * next week's day number. Keep it on one line, and make it at least 24px high, clear of the 22px event above it, so that
+ * both are easy to press (WCAG 2.5.8).
+ */
+.mantine-MoreEvents-moreEventsButton {
+  white-space: nowrap;
+  font-size: calc(0.6875rem * var(--mantine-scale));
+  margin-top: 2px;
+  min-height: 1.5rem;
+}
+
+/*
  * Menu item under the pointer or keyboard focus. Mantine paints it with dark-4, which in this palette
  * (#6b778d) leaves the item text at 3.07:1. dark-5 keeps 6.80:1 and still stands out from the dropdown
  * (dark-6); keyboard focus also gets the focus ring (SHIG 94, WCAG 1.4.3).
