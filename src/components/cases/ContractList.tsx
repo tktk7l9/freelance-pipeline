@@ -1,4 +1,13 @@
-import { Button, Card, Group, Stack, Text, Title, UnstyledButton } from '@mantine/core'
+import {
+  Button,
+  Card,
+  Group,
+  Stack,
+  Text,
+  Title,
+  UnstyledButton,
+  VisuallyHidden,
+} from '@mantine/core'
 import { Plus } from 'lucide-react'
 
 import type { ContractRow } from '../../db/schema'
@@ -79,15 +88,12 @@ function ContractItem({
     (s): s is string => s !== null,
   )
   return (
-    <UnstyledButton
-      onClick={() => onSelect(c)}
-      className="ledger-row"
-      aria-label={`${period} の契約を編集`}
-    >
+    // No aria-label: it would replace the text inside, and a screen reader would never read the fee and the terms
+    <UnstyledButton onClick={() => onSelect(c)} className="ledger-row">
       <Group justify="space-between" wrap="nowrap" align="flex-start" py={8} gap="sm">
         <Stack gap={2} style={{ minWidth: 0 }}>
           <Text size="sm" fw={600}>
-            {period}
+            {period} <VisuallyHidden component="span">の契約を編集</VisuallyHidden>
           </Text>
           {terms.length > 0 ? (
             <Text size="xs" c="dimmed" className="breakable">

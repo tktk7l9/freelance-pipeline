@@ -56,11 +56,13 @@ describe('ContractList', () => {
         onSelect={onSelect}
       />,
     )
-    const rows = screen.getAllByRole('button', { name: /の契約を編集$/ })
-    expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
-      '2031/04/01 〜 の契約を編集',
-      '2030/12/01 〜 2031/03/31 の契約を編集',
-    ])
+    const rows = screen.getAllByRole('button', { name: /の契約を編集/ })
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveAccessibleName(/^2031\/04\/01 〜 ?の契約を編集/)
+    expect(rows[1]).toHaveAccessibleName(/^2030\/12\/01 〜 2031\/03\/31 ?の契約を編集/)
+    // The fee and the terms are read out too
+    expect(rows[1]).toHaveAccessibleName(/82\.5万/)
+    expect(rows[1]).toHaveAccessibleName(/精算 140〜180h/)
     // The open-ended renewal has no settlement range, so the route default (168h) is the divisor
     expect(within(rows[0]).getByText('88万')).toBeInTheDocument()
     expect(within(rows[0]).getByText('(÷168h)')).toBeInTheDocument()

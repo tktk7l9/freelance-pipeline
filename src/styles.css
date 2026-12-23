@@ -138,6 +138,11 @@ a:focus-visible {
   background: var(--mantine-color-default);
   z-index: 1;
 }
+/* Room for the longest fixed label ("支払サイト") on one line. Without it the column shrinks to one character on phones,
+   and the labels stand vertically and stretch every row. The axes come from the settings and may still wrap */
+.compare-table :where(th, td):first-child {
+  min-width: 6.125rem;
+}
 .cell-bad {
   background: var(--mantine-color-red-light);
   color: var(--mantine-color-red-light-color);
@@ -275,7 +280,7 @@ body {
 .mantine-MoreEvents-moreEventsButton {
   white-space: nowrap;
   font-size: calc(0.6875rem * var(--mantine-scale));
-  margin-top: 2px;
+  margin-top: 3px;
   min-height: 1.5rem;
 }
 
