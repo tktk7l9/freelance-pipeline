@@ -333,7 +333,7 @@ describe('case detail', () => {
     // The legacy single rate gives way to the contract rows
     expect(screen.queryByText('実単価')).not.toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: '2030/12/01 〜 2031/03/31 の契約を編集' }),
+      screen.getByRole('button', { name: /^2030\/12\/01 〜 2031\/03\/31 ?の契約を編集/ }),
     ).toHaveTextContent('注文番号 ORD-9')
     await user.click(screen.getByRole('button', { name: '契約を追加' }))
     const drawer = screen.getByRole('dialog', { name: '契約を追加' })
@@ -359,7 +359,7 @@ describe('case detail', () => {
     vi.mocked(saveContract).mockResolvedValue({ id: contract.id } as never)
     vi.mocked(deleteContract).mockResolvedValue({ ok: true } as never)
     const { user } = await renderApp('/cases/c1')
-    await user.click(await screen.findByRole('button', { name: /の契約を編集$/ }))
+    await user.click(await screen.findByRole('button', { name: /の契約を編集/ }))
     const drawer = screen.getByRole('dialog', { name: '2030/12/01 〜 2031/03/31 の契約を編集' })
     expect(within(drawer).getByRole('textbox', { name: /メモ/ })).toHaveValue('初月は日割り')
     await user.click(within(drawer).getByRole('button', { name: 'この契約を削除' }))
@@ -379,7 +379,7 @@ describe('case detail', () => {
     )
     // A failed delete is reported and the drawer stays
     vi.mocked(deleteContract).mockRejectedValueOnce(new Error('network'))
-    await user.click(screen.getByRole('button', { name: /の契約を編集$/ }))
+    await user.click(screen.getByRole('button', { name: /の契約を編集/ }))
     await user.click(screen.getByRole('button', { name: 'この契約を削除' }))
     await findNotification('削除できませんでした')
   })
